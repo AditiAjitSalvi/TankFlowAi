@@ -1,0 +1,1 @@
+Analyze plantd folder this is my valid data but it is not in proper format meanwhile the Data folder contain proper format ,so i want plantd data convert into that proper format and updated files like in data folder save in final folder

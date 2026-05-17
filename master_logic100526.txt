@@ -1,0 +1,69 @@
+Listed directory STREAMLIT_PLANT290426%20-%20Copy
+Viewed scheduler.py:1-527
+Viewed streamlit_app.py:1-800
+
+The logic within `streamlit_app.py` and `scheduler.py` is designed to solve a complex industrial optimization problem: **scheduling a robotic hoist (wagon) to move loads through a series of electroplating tanks while respecting strict process timing constraints.**
+
+The two scripts share the same "brain" (the scheduling engine), but `streamlit_app.py` provides a rich visual interface and interactive editing capabilities, while `scheduler.py` is a standalone script for automated execution.
+
+---
+
+### 1. System Architecture
+Both scripts follow a simulation-based scheduling approach. Instead of calculating a static schedule upfront, they "run" the plant in a virtual environment, making decisions every second based on priorities and constraints.
+
+*   **`scheduler.py`**: A CLI tool that reads CSV files, runs the simulation, and writes the results to `OUTPUT_sequence.csv`.
+*   **`streamlit_app.py`**: A web application that embeds the same simulation logic (`run_scheduler` function). it adds:
+    *   **Interactive Data Editors**: Modify tank timings or wagon speeds on the fly.
+    *   **Way-Time Diagrams**: A visual graph showing the wagon's position over time (crucial for identifying bottlenecks).
+    *   **Audit Logs**: Instant feedback on whether "Max Dip Time" constraints were violated.
+
+---
+
+### 2. Core Scheduling Logic (The "Brain")
+
+#### A. Input & Modeling
+The system first converts physical parameters into a mathematical model:
+*   **Wagon Speeds**: Converted from Meters/Min to Millimeters/Second. It uses two speeds: `FAST_SPD` for when it's carrying a load and `SUPER_SPD` for when it's empty.
+*   **Station Dictionary**: Maps each tank's physical distance, process name, and timing requirements (Target Dip vs. Max Allowed Dip).
+
+#### B. Uniform Cycle Time (Stagger) Logic
+This is the most critical logic for industrial repeatability. In many plants, certain processes (like Zinc Phosphating) are slow, so multiple tanks are used in parallel (e.g., Tank 9 and Tank 10 do the same job).
+1.  **Bottleneck Calculation**: The system identifies which process takes the longest (Dip Time + Travel Time).
+2.  **Stagger Anchor**: It calculates a `target_cycle_time`. For example, if a process takes 400s but has 2 tanks, the "beat" of the plant is 200s.
+3.  **Dip Compensation**: To ensure every load arrives at the *next* station at exactly the same interval, the system slightly inflates the dip time in the "closer" tank to match the "further" tank. This creates a "perfect beat" (Deterministic Output).
+
+#### C. The Simulation Loop (Heuristic Decision Making)
+The simulation runs an iterative loop (up to 100,000 iterations) using a **Priority-Scoring System**:
+
+1.  **Priority 1: Loaded Moves**: Can the wagon pick up a load that has finished its dip and move it to the next tank?
+2.  **Priority 2: Empty Returns**: If no load is ready, should the wagon return an empty FlightBar (FB) to the loading station to start a new load?
+3.  **Scoring Function**: For every possible move, the system calculates a "Violation Score." If moving Load A would cause Load B to exceed its "Max Dip Time" (critical failure), that move is penalized. The system always picks the move with the **lowest violations** and **earliest pickup time**.
+
+#### D. FlightBar (Carrier) Management
+*   **Warmup Phase**: The simulation starts by running "Warmup Loads" (e.g., Loads 901, 902). This fills the pipeline so that when the "Real Load 1" enters, the plant is already in a steady state.
+*   **Return Path & Parking**: When a load is finished (Unload), the carrier (FlightBar) becomes empty. The wagon must bring it back to the start. If the wagon is too busy moving real loads, it might "park" an empty FB at a designated "Rest Station" (mid-way) to keep the path clear.
+
+#### E. Command Generation
+The simulation translates movements into specific PLC (Programmable Logic Controller) instructions:
+*   **`Get from [Sno]`**: Lift a load/FB from a station.
+*   **`Put on [Sno]`**: Lower a load/FB into a station.
+*   **`Wait for sec [X]`**: If the wagon arrives early, it stays stationary until the minimum dip time is reached. This ensures process quality.
+
+---
+
+### 3. Logic Comparison
+
+| Feature | `scheduler.py` | `streamlit_app.py` |
+| :--- | :--- | :--- |
+| **Input** | Reads static files from disk. | Uploads CSVs or edits data in tables. |
+| **Logic** | Identical Core Simulation. | Identical Core Simulation (in `run_scheduler`). |
+| **Output** | CSV files only. | Interactive Tables + CSV Download. |
+| **Visuals** | Console print statements. | Plotly Graphs (Wagon Path, Dip Stats). |
+| **Criticality** | Basic penalty logic. | Enhanced "Criticality-Aware" Slack Distribution. |
+
+### Summary of the "Sequence" Logic
+1.  **Check if any load is over-dipping**: If yes, move it immediately.
+2.  **Check if any load is ready**: If yes, move to next tank.
+3.  **If wagon is free**: Check if an empty carrier needs to be returned to start.
+4.  **If nothing to do**: Wait at the current position.
+5.  **Record everything**: Every move adds to the "Accumulated Time" counter, creating the final schedule.

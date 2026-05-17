@@ -1,0 +1,60 @@
+In an **industrial electroplating plant scheduler**, the concepts of **set interlock** and **wait interlock** are crucial for ensuring safe, conflict-free, and efficient sequence generation. Let me break them down clearly:
+
+---
+
+### ⚙️ **Set Interlock**
+- **Definition:** A *set interlock* is a **precondition or lock** applied before executing a command in the sequence.  
+- **Purpose:** It ensures that certain resources (like wagons, crosstrolleys, or tanks) are **reserved and not simultaneously accessed** by multiple loads.  
+- **Example in sequence generation:**
+  - Before a wagon moves to a plating tank, the scheduler sets an interlock on that tank.  
+  - Command: `SET INTERLOCK TANK-3`  
+  - This prevents another wagon from being scheduled into **Tank-3** until the interlock is released.  
+- **Analogy:** Think of it as a "reservation system" — once a station is booked, no other job can interfere until it’s freed.
+
+---
+
+### ⏱️ **Wait Interlock**
+- **Definition:** A *wait interlock* is a **synchronization mechanism** that forces a command to wait until a specific condition or resource becomes available.  
+- **Purpose:** It ensures **sequential safety** — the system waits until the interlock is cleared before proceeding.  
+- **Example in sequence generation:**
+  - A wagon must wait until the plating tank is free before dipping.  
+  - Command: `WAIT INTERLOCK TANK-3`  
+  - The scheduler pauses execution until **Tank-3’s interlock is released**.  
+- **Analogy:** Like a traffic signal — the wagon waits until the "green light" (interlock release) before moving forward.
+
+---
+
+### 🔄 **How They Work Together**
+- **Set interlock** → Locks the resource when a wagon is scheduled to use it.  
+- **Wait interlock** → Ensures that subsequent wagons **pause** until the resource is unlocked.  
+- Together, they prevent:
+  - **Collisions** (two wagons trying to dip into the same tank simultaneously).  
+  - **Deadlocks** (wagons blocking each other indefinitely).  
+  - **Sequence errors** (commands executing out of order).  
+
+---
+
+### 📊 Example Sequence with Interlocks
+```
+SEQ_ID | WAGON_NO | COMMAND             | STEP_NO | COMMAND_PARA
+1      | W1       | SET INTERLOCK       | 1       | TANK-3
+1      | W1       | PUT ON              | 2       | TANK-3
+1      | W1       | WAIT FOR SEC        | 3       | 300
+1      | W1       | RELEASE INTERLOCK   | 4       | TANK-3
+2      | W2       | WAIT INTERLOCK      | 1       | TANK-3
+2      | W2       | PUT ON              | 2       | TANK-3
+```
+
+Here:
+- Wagon W1 reserves **Tank-3** with `SET INTERLOCK`.  
+- Wagon W2 must `WAIT INTERLOCK` until W1 finishes and releases it.  
+
+---
+
+👉 In short:  
+- **Set interlock = Reserve resource**  
+- **Wait interlock = Hold until resource is free**  
+
+This mechanism is what makes your **electroplating scheduler robust**, ensuring smooth cycle time and processing time calculations without conflicts.
+
+Would you like me to extend your **Python + Streamlit scheduler** so that it automatically inserts these `SET INTERLOCK` and `WAIT INTERLOCK` commands into the structured sequence table? That way, you’ll see them directly in the output alongside cycle/processing time calculations.
