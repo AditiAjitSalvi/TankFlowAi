@@ -25,26 +25,31 @@ import pandas as pd
 
 # ─── Connection Settings ─────────────────────────────────────────────────────
 MONGO_URI = "mongodb://localhost:27017"
-DB_NAME   = "TankFlowAi"          # database name
+DB_NAME = "TankFlowAi"  # database name
 
 # Collection names (match user spec exactly)
-COL_STATION    = "stationMaster"
-COL_WAGON      = "wagonMaster"
-COL_CROSS      = "CrosstrollyMaster"
-COL_SEQUENCE   = "SequnceMaster"
-COL_DIP        = "dipTimeMaster"
+COL_STATION = "stationMaster"
+COL_WAGON = "wagonMaster"
+COL_CROSS = "CrosstrollyMaster"
+COL_SEQUENCE = "SequnceMaster"
+COL_DIP = "dipTimeMaster"
+COL_USER = "userMaster"
 
 
 # ─── Internal helpers ─────────────────────────────────────────────────────────
 
+
 def _get_db():
     """Return the TankFlowAi database (raises on connection failure)."""
     client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=4000)
-    client.server_info()   # immediate connection check — raises if mongo is down
+    client.server_info()  # immediate connection check — raises if mongo is down
     db = client[DB_NAME]
     # Ensure unique index on config_name for each collection
     for col_name in [COL_STATION, COL_WAGON, COL_CROSS, COL_SEQUENCE, COL_DIP]:
-        db[col_name].create_index([("config_name", ASCENDING)], unique=True, background=True)
+        db[col_name].create_index(
+            [("config_name", ASCENDING)], unique=True, background=True
+        )
+    db[COL_USER].create_index([("email", ASCENDING)], unique=True, background=True)
     return db
 
 
@@ -63,6 +68,7 @@ def _records_to_df(records: list) -> pd.DataFrame:
 
 
 # ─── Public API ──────────────────────────────────────────────────────────────
+
 
 def save_all(
     config_name: str,
@@ -86,14 +92,39 @@ def save_all(
         return {"ok": False, "error": "Configuration name cannot be empty."}
 
     name = config_name.strip()
-    ts   = datetime.utcnow().isoformat()
+    ts = datetime.utcnow().isoformat()
 
     saves = {
-        COL_STATION:  {"config_name": name, "saved_at": ts, "isDeleted": False, "data": _df_to_records(tanks_df)},
-        COL_WAGON:    {"config_name": name, "saved_at": ts, "isDeleted": False, "data": _df_to_records(wagon_df)},
-        COL_CROSS:    {"config_name": name, "saved_at": ts, "isDeleted": False, "data": _df_to_records(crosstrolly_df)},
-        COL_SEQUENCE: {"config_name": name, "saved_at": ts, "isDeleted": False, "data": _df_to_records(sequence_df)},
-        COL_DIP:      {"config_name": name, "saved_at": ts, "isDeleted": False, "data": _df_to_records(dip_df)},
+        COL_STATION: {
+            "config_name": name,
+            "saved_at": ts,
+            "isDeleted": False,
+            "data": _df_to_records(tanks_df),
+        },
+        COL_WAGON: {
+            "config_name": name,
+            "saved_at": ts,
+            "isDeleted": False,
+            "data": _df_to_records(wagon_df),
+        },
+        COL_CROSS: {
+            "config_name": name,
+            "saved_at": ts,
+            "isDeleted": False,
+            "data": _df_to_records(crosstrolly_df),
+        },
+        COL_SEQUENCE: {
+            "config_name": name,
+            "saved_at": ts,
+            "isDeleted": False,
+            "data": _df_to_records(sequence_df),
+        },
+        COL_DIP: {
+            "config_name": name,
+            "saved_at": ts,
+            "isDeleted": False,
+            "data": _df_to_records(dip_df),
+        },
     }
 
     try:
@@ -137,32 +168,39 @@ def load_config(config_name: str) -> dict:
     """
     try:
         name = config_name.strip()
-        db   = _get_db()
+        db = _get_db()
 
         def _fetch(col_name):
             doc = db[col_name].find_one({"config_name": name}, {"_id": 0})
             return doc
 
-        station_doc  = _fetch(COL_STATION)
-        wagon_doc    = _fetch(COL_WAGON)
-        cross_doc    = _fetch(COL_CROSS)
-        seq_doc      = _fetch(COL_SEQUENCE)
-        dip_doc      = _fetch(COL_DIP)
+        station_doc = _fetch(COL_STATION)
+        wagon_doc = _fetch(COL_WAGON)
+        cross_doc = _fetch(COL_CROSS)
+        seq_doc = _fetch(COL_SEQUENCE)
+        dip_doc = _fetch(COL_DIP)
 
         if station_doc is None and wagon_doc is None:
-            return {"ok": False, "error": f"No configuration named '{name}' found in TankFlowAi."}
+            return {
+                "ok": False,
+                "error": f"No configuration named '{name}' found in TankFlowAi.",
+            }
 
         if (station_doc or {}).get("isDeleted", False):
             return {"ok": False, "error": f"Configuration '{name}' has been deleted."}
 
         return {
-            "ok":             True,
-            "tanks_df":       _records_to_df(station_doc.get("data", []) if station_doc else []),
-            "wagon_df":       _records_to_df(wagon_doc.get("data", [])   if wagon_doc   else []),
-            "crosstrolly_df": _records_to_df(cross_doc.get("data", [])   if cross_doc   else []),
-            "sequence_df":    _records_to_df(seq_doc.get("data", []))     if seq_doc     else None,
-            "dip_df":         _records_to_df(dip_doc.get("data", []))     if dip_doc     else None,
-            "saved_at":       (station_doc or {}).get("saved_at", ""),
+            "ok": True,
+            "tanks_df": _records_to_df(
+                station_doc.get("data", []) if station_doc else []
+            ),
+            "wagon_df": _records_to_df(wagon_doc.get("data", []) if wagon_doc else []),
+            "crosstrolly_df": _records_to_df(
+                cross_doc.get("data", []) if cross_doc else []
+            ),
+            "sequence_df": _records_to_df(seq_doc.get("data", [])) if seq_doc else None,
+            "dip_df": _records_to_df(dip_doc.get("data", [])) if dip_doc else None,
+            "saved_at": (station_doc or {}).get("saved_at", ""),
         }
     except errors.ServerSelectionTimeoutError:
         return {
@@ -185,12 +223,14 @@ def list_configs() -> dict:
         {"ok": False, "error": "<message>"}
     """
     try:
-        db   = _get_db()
+        db = _get_db()
         docs = list(
-            db[COL_STATION].find(
+            db[COL_STATION]
+            .find(
                 {"isDeleted": {"$ne": True}},
-                {"_id": 0, "config_name": 1, "saved_at": 1}
-            ).sort("saved_at", -1)
+                {"_id": 0, "config_name": 1, "saved_at": 1},
+            )
+            .sort("saved_at", -1)
         )
         return {"ok": True, "configs": docs}
     except errors.ServerSelectionTimeoutError:
@@ -206,7 +246,7 @@ def delete_config(config_name: str) -> dict:
     """Soft-delete: sets isDeleted=True across all 5 collections (data is preserved in DB)."""
     try:
         name = config_name.strip()
-        db   = _get_db()
+        db = _get_db()
         for col_name in [COL_STATION, COL_WAGON, COL_CROSS, COL_SEQUENCE, COL_DIP]:
             db[col_name].update_one(
                 {"config_name": name},
@@ -218,5 +258,99 @@ def delete_config(config_name: str) -> dict:
             "ok": False,
             "error": "⚠️ Cannot connect to MongoDB. Is it running on localhost:27017?",
         }
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+# ─── userMaster CRUD ─────────────────────────────────────────────────────────
+
+
+def save_user(
+    name: str, email: str, number: str, role: str, password: str, isActive: bool = True
+) -> dict:
+    """
+    Create or update a user in userMaster (upsert by email).
+    If password is None/empty and user exists, keeps the existing password.
+    """
+    if not email or not email.strip():
+        return {"ok": False, "error": "Email cannot be empty."}
+    email = email.strip().lower()
+    ts = datetime.utcnow().isoformat()
+    try:
+        db = _get_db()
+        existing = db[COL_USER].find_one({"email": email})
+        final_password = (
+            password if password else (existing.get("password", "") if existing else "")
+        )
+        doc = {
+            "email": email,
+            "name": name.strip(),
+            "number": number.strip(),
+            "role": role.strip(),
+            "password": final_password,
+            "isActive": isActive,
+            "saved_at": existing.get("saved_at", ts) if existing else ts,
+            "updated_at": ts,
+        }
+        if existing:
+            db[COL_USER].replace_one({"email": email}, doc)
+        else:
+            db[COL_USER].insert_one(doc)
+        return {"ok": True}
+    except errors.ServerSelectionTimeoutError:
+        return {"ok": False, "error": "⚠️ Cannot connect to MongoDB."}
+    except errors.DuplicateKeyError:
+        return {"ok": False, "error": f"User with email '{email}' already exists."}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+def list_users() -> dict:
+    """
+    Return all users from userMaster.
+    Returns: {"ok": True, "users": [dict, ...]}
+    """
+    try:
+        db = _get_db()
+        users = list(
+            db[COL_USER]
+            .find(
+                {},
+                {
+                    "_id": 0,
+                    "email": 1,
+                    "name": 1,
+                    "number": 1,
+                    "role": 1,
+                    "password": 1,
+                    "isActive": 1,
+                    "saved_at": 1,
+                },
+            )
+            .sort("saved_at", -1)
+        )
+        return {"ok": True, "users": users}
+    except errors.ServerSelectionTimeoutError:
+        return {"ok": False, "error": "⚠️ Cannot connect to MongoDB."}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+def delete_user(email: str) -> dict:
+    """
+    Soft-delete: sets isActive=False for the given email.
+    """
+    try:
+        email = email.strip().lower()
+        db = _get_db()
+        result = db[COL_USER].update_one(
+            {"email": email},
+            {"$set": {"isActive": False, "updated_at": datetime.utcnow().isoformat()}},
+        )
+        if result.matched_count == 0:
+            return {"ok": False, "error": f"No user found with email '{email}'."}
+        return {"ok": True}
+    except errors.ServerSelectionTimeoutError:
+        return {"ok": False, "error": "⚠️ Cannot connect to MongoDB."}
     except Exception as e:
         return {"ok": False, "error": str(e)}

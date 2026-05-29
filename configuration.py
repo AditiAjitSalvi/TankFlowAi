@@ -341,6 +341,14 @@ with step1_container:
                         rows = sequence_data[1:]
                         seq_df = pd.DataFrame(rows, columns=headers)
                         st.session_state.results = seq_df
+                        seq_df.to_csv(
+                            datafiles_path / "_cache_results.csv", index=False
+                        )
+                        edited_tanks_df.to_csv(
+                            datafiles_path / "_cache_tanks.csv", index=False
+                        )
+                        with open(datafiles_path / "_cache_meta.txt", "w") as f:
+                            f.write(str(st.session_state.max_cycle_time))
 
                         try:
                             seq_list_for_dip = [headers] + rows

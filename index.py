@@ -16,11 +16,25 @@ st.set_page_config(
 inject_custom_styling()
 init_session_state()
 
+query_params = st.query_params
+current_page = query_params.get("page", "configuration")
+
+pages = {
+    "configuration": {"label": "Configuration", "icon": "⚙️"},
+    "execution": {"label": "Execution", "icon": "📊"},
+    "analysis": {"label": "Analysis", "icon": "📈"},
+}
+
+nav_links_html = "".join(
+    f'<a href="?page={key}" class="nav-btn {"active" if current_page == key else ""}">{val["icon"]} {val["label"]}</a>'
+    for key, val in pages.items()
+)
+
 st.markdown(
-    """
+    f"""
 <style>
     /* Fixed Glassmorphism Navbar */
-    div.navbar {
+    div.navbar {{
         position: fixed;
         top: 0;
         left: 0;
@@ -35,18 +49,18 @@ st.markdown(
         z-index: 999999;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
-    }
+    }}
     
-    .logo-section {
+    .logo-section {{
         display: flex;
         align-items: center;
         gap: 0.8rem;
-    }
-    .logo-icon {
+    }}
+    .logo-icon {{
         font-size: 1.8rem;
         line-height: 1;
-    }
-    .logo-text {
+    }}
+    .logo-text {{
         font-size: 1.4rem;
         font-weight: 800;
         color: #ffffff;
@@ -54,15 +68,15 @@ st.markdown(
         background: linear-gradient(135deg, #ffffff 0%, #94a3b8 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
-    }
-    .nav-section {
+    }}
+    .nav-section {{
         display: flex;
         align-items: center;
         gap: 0.5rem;
-    }
+    }}
     
     /* Navigation Buttons - NO underlines, smooth scale transitions */
-    div.navbar a.nav-btn, div.navbar a.nav-btn:hover, div.navbar a.nav-btn:focus, div.navbar a.nav-btn:active {
+    div.navbar a.nav-btn, div.navbar a.nav-btn:hover, div.navbar a.nav-btn:focus, div.navbar a.nav-btn:active {{
         color: rgba(241, 245, 249, 0.8) !important;
         text-decoration: none !important;
         font-weight: 600;
@@ -76,52 +90,31 @@ st.markdown(
         display: inline-flex;
         align-items: center;
         gap: 0.5rem;
-    }
-    div.navbar a.nav-btn:hover {
+    }}
+    div.navbar a.nav-btn:hover {{
         background: rgba(255, 255, 255, 0.08) !important;
         color: #ffffff !important;
         text-decoration: none !important;
         transform: translateY(-1px);
-    }
-    div.navbar a.nav-btn.active {
+    }}
+    div.navbar a.nav-btn.active {{
         background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%) !important;
         color: #ffffff !important;
         text-decoration: none !important;
         box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
-    }
+    }}
     
     /* Hide Streamlit components and offset top padding */
-    [data-testid="stHeader"] {
+    [data-testid="stHeader"] {{
         display: none !important;
-    }
-    .block-container {
+    }}
+    .block-container {{
         padding-top: 6.5rem !important;
-    }
-    #MainMenu {visibility: hidden;}
-    footer {visibility: hidden;}
-    header {visibility: hidden;}
+    }}
+    #MainMenu {{visibility: hidden;}}
+    footer {{visibility: hidden;}}
+    header {{visibility: hidden;}}
 </style>
-""",
-    unsafe_allow_html=True,
-)
-
-query_params = st.query_params
-current_page = query_params.get("page", "configuration")
-
-pages = {
-    "configuration": {"label": "Configuration", "icon": "⚙️"},
-    "execution": {"label": "Execution", "icon": "📊"},
-    "analysis": {"label": "Analysis", "icon": "📈"},
-    "saved_configs": {"label": "Saved Configs", "icon": "☁️"},
-}
-
-nav_links_html = "".join(
-    f'<a href="?page={key}" class="nav-btn {"active" if current_page == key else ""}">{val["icon"]} {val["label"]}</a>'
-    for key, val in pages.items()
-)
-
-st.markdown(
-    f"""
 <div class="navbar">
     <div class="logo-section">
         <span class="logo-icon">🏭</span>
@@ -143,8 +136,6 @@ elif current_page == "execution":
     exec(open(parent / "execution.py", encoding="utf-8").read())
 elif current_page == "analysis":
     exec(open(parent / "analysis.py", encoding="utf-8").read())
-elif current_page == "saved_configs":
-    exec(open(parent / "saved_configs.py", encoding="utf-8").read())
 else:
     exec(open(parent / "configuration.py", encoding="utf-8").read())
 

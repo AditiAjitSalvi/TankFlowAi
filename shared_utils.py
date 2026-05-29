@@ -304,10 +304,29 @@ def init_session_state():
 
     if "tanks_df" not in st.session_state:
         tanks_csv = datafiles_path / "tanks_csv.csv"
+        cache_tanks = datafiles_path / "_cache_tanks.csv"
         if tanks_csv.exists():
             try:
                 raw_df = pd.read_csv(tanks_csv)
                 st.session_state.tanks_df = standardize_tanks_df(raw_df)
+            except Exception:
+                st.session_state.tanks_df = pd.DataFrame(
+                    columns=[
+                        "project_id",
+                        "station_no",
+                        "process_name",
+                        "critical_status",
+                        "distance_mm",
+                        "dip_time_sec",
+                        "min_dip_time_sec",
+                        "max_dip_time_sec",
+                        "Row",
+                        "station_type",
+                    ]
+                )
+        elif cache_tanks.exists():
+            try:
+                st.session_state.tanks_df = pd.read_csv(cache_tanks)
             except Exception:
                 st.session_state.tanks_df = pd.DataFrame(
                     columns=[
@@ -369,10 +388,33 @@ def init_session_state():
             )
 
     if "results" not in st.session_state:
-        st.session_state.results = None
+        cache_file = datafiles_path / "_cache_results.csv"
+        if cache_file.exists():
+            try:
+                df = pd.read_csv(cache_file)
+                if "LoadID" in df.columns:
+                    df["LoadID"] = df["LoadID"].apply(
+                        lambda x: (
+                            str(int(float(x)))
+                            if pd.notna(x) and str(x).strip() != ""
+                            else ""
+                        )
+                    )
+                st.session_state.results = df
+            except Exception:
+                st.session_state.results = None
+        else:
+            st.session_state.results = None
 
     if "max_cycle_time" not in st.session_state:
-        st.session_state.max_cycle_time = 324.0
+        meta_file = datafiles_path / "_cache_meta.txt"
+        if meta_file.exists():
+            try:
+                st.session_state.max_cycle_time = float(meta_file.read_text().strip())
+            except Exception:
+                st.session_state.max_cycle_time = 324.0
+        else:
+            st.session_state.max_cycle_time = 324.0
 
     if "ct_time" not in st.session_state:
         st.session_state.ct_time = 25.0

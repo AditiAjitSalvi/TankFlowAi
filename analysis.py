@@ -30,6 +30,7 @@ else:
 
     dip_df = pd.DataFrame()
     lead_times = []
+    cycle_times = []
     bottleneck_val = st.session_state.max_cycle_time
     actual_cycle_time = 0.0
 
@@ -54,7 +55,7 @@ else:
 
                 def is_steady_str(lid):
                     try:
-                        val = int(str(lid).replace("L", ""))
+                        val = int(float(str(lid).replace("L", "")))
                         return 0 < val < 100
                     except:
                         return False

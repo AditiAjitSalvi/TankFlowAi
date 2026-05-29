@@ -91,20 +91,21 @@ def generate_sequence_from_data(
             continue
 
         pno_raw = row.get("Process_NO") or row.get("process_no")
-        active = pd.notna(pno_raw) and str(pno_raw).strip() not in ("", "nan")
+        name_raw = row.get("process_name") or row.get("name")
+        has_pno = pd.notna(pno_raw) and str(pno_raw).strip() not in ("", "nan")
+        has_name = pd.notna(name_raw) and str(name_raw).strip() not in ("", "nan")
+        active = has_pno or has_name
         mx = safe_float(row.get("max_dip_time_sec") or row.get("max_dip_time"))
 
         can_rest_raw = str(row.get("can_rest_in_return_path", "")).strip().lower()
         stations[sno] = {
-            "name": str(
-                row.get("process_name") or row.get("name") or f"Stn {sno}"
-            ).strip(),
+            "name": str(name_raw or f"Stn {sno}").strip(),
             "dist": safe_float(row.get("distance_mm") or row.get("distance")),
             "dip": safe_float(row.get("dip_time_sec") or row.get("dip_time")),
             "max_dip": mx if mx > 0 else float("inf"),
             "stype": str(row.get("station_type", "")).strip(),
             "active": active,
-            "pno": int(float(pno_raw)) if active else None,
+            "pno": int(float(pno_raw)) if has_pno else sno,
             "can_rest": can_rest_raw in ("yes", "true", "1"),
             "Criticality": get_tank_criticality(row),
         }

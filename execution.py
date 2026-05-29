@@ -28,7 +28,7 @@ else:
 
         def is_steady_val(lid):
             try:
-                val = int(str(lid).replace("L", ""))
+                val = int(float(str(lid).replace("L", "")))
                 return 0 < val < 100
             except:
                 return False
