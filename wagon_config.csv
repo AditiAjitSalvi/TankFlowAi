@@ -1,2 +1,2 @@
-Transporter Name,Row,Superfast SpeedMtrs/Min,Fast Speed Mtrs/Min,Slow Speed Mtrs/Min,Lift Time Seconds,Lower Time Seconds,Minimum Station No,Maximum Station No,Basic Position,Wagon Length (mm)
-Wagon 1,1,25,15,5,12,12,1,13,1,3000
+Plant_ID,Row_Number,Wagon_No,Superfast_Speed,Fast_Speed,Slow_Speed,Lift_Time,Lower_Time,Minimum_Station_No,Maximum_Station_No,Basic_Position,Wagon_Length (mm),Safety_Buffer (mm),Size Factor,Station_Occupy_Factor
+1,1,1,25,15,5,12,12,1,9,1,3000,0.0,1.0,1.0
