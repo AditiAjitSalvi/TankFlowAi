@@ -17,16 +17,6 @@ init_session_state()
 user = st.session_state.user
 role = user.get("role", "")
 name = user.get("name", user.get("email", "User"))
-first_name = name.split()[0] if name else "User"
-
-nav_links_html = "".join(
-    f'<a href="?page={key}" class="nav-btn {"active" if False else ""}">{val["icon"]} {val["label"]}</a>'
-    for key, val in {
-        "configuration": {"label": "Configuration", "icon": "⚙️"},
-        "execution": {"label": "Execution", "icon": "📊"},
-        "analysis": {"label": "Analysis", "icon": "📈"},
-    }.items()
-)
 
 st.markdown(
     f"""
@@ -68,14 +58,46 @@ st.markdown(
         -webkit-text-fill-color: transparent;
     }}
 
-    .user-section {{
+    .nav-section {{
         display: flex;
         align-items: center;
         gap: 0.5rem;
-        color: #94a3b8;
-        font-size: 0.9rem;
     }}
-    .user-section .role-tag {{
+
+    /* Navbar buttons */
+    div.navbar a.nav-btn, div.navbar a.nav-btn:hover, div.navbar a.nav-btn:focus, div.navbar a.nav-btn:active,
+    div.navbar span.nav-btn {{
+        color: rgba(241, 245, 249, 0.8) !important;
+        text-decoration: none !important;
+        font-weight: 600;
+        font-size: 0.92rem;
+        padding: 0.5rem 1.1rem;
+        border-radius: 8px;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        border: none;
+        background: transparent;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }}
+    div.navbar a.nav-btn:hover {{
+        background: rgba(255, 255, 255, 0.08) !important;
+        color: #ffffff !important;
+        text-decoration: none !important;
+        transform: translateY(-1px);
+    }}
+    div.navbar a.nav-btn.signout {{
+        color: #fca5a5 !important;
+    }}
+    div.navbar a.nav-btn.signout:hover {{
+        background: rgba(239, 68, 68, 0.15) !important;
+        color: #fca5a5 !important;
+    }}
+    div.navbar span.nav-btn {{
+        cursor: default !important;
+    }}
+    div.navbar span.nav-btn .role-tag {{
         display: inline-block;
         background: rgba(59, 130, 246, 0.15);
         color: #93c5fd;
@@ -84,6 +106,7 @@ st.markdown(
         padding: 2px 10px;
         border-radius: 20px;
         border: 1px solid rgba(59, 130, 246, 0.25);
+        margin-left: 4px;
     }}
 
     /* Hide Streamlit components and offset top padding */
@@ -128,41 +151,23 @@ st.markdown(
         color: #ffffff !important;
         box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35) !important;
     }}
-
-    /* User action buttons */
-    div.user-actions {{
-        margin: 0.25rem 0 0.75rem;
-        display: flex;
-        justify-content: flex-end;
-        gap: 0.5rem;
-    }}
 </style>
 <div class="navbar">
     <div class="logo-section">
         <span class="logo-icon">🏭</span>
         <span class="logo-text">TankFlowAi</span>
     </div>
-    <div class="user-section">
-        👋 Hello, <strong style="color:#f1f5f9">{name}</strong>
-        <span class="role-tag">{role}</span>
+    <div class="nav-section">
+        <span class="nav-btn">
+            👋 {name}
+            <span class="role-tag">{role}</span>
+        </span>
+        <a href="/" class="nav-btn signout">🚪 Sign Out</a>
     </div>
 </div>
 """,
     unsafe_allow_html=True,
 )
-
-# ─── User actions (below navbar) ─────────────────────────────────────────────
-with st.container():
-    cols = st.columns([4, 1, 1])
-    with cols[1]:
-        if role == "Admin":
-            if st.button("🔧 Admin Panel", use_container_width=True):
-                st.switch_page("pages/03_Admin_Panel.py")
-    with cols[2]:
-        if st.button("🚪 Sign Out", use_container_width=True):
-            st.session_state.authenticated = False
-            st.session_state.user = None
-            st.switch_page("pages/01_Sign_In.py")
 
 # ─── Tabs ────────────────────────────────────────────────────────────────────
 parent = root

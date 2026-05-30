@@ -72,6 +72,20 @@ st.markdown(
         margin-left: 0.5rem;
     }}
 
+    a.signout {{
+        color: #fca5a5 !important;
+        text-decoration: none !important;
+        font-weight: 600;
+        font-size: 0.88rem;
+        padding: 0.45rem 1rem;
+        border-radius: 8px;
+        transition: all 0.2s ease;
+    }}
+    a.signout:hover {{
+        background: rgba(239, 68, 68, 0.15) !important;
+        color: #fca5a5 !important;
+    }}
+
     .user-row {{
         background: rgba(30, 41, 59, 0.5);
         border: 1px solid rgba(255,255,255,0.04);
@@ -108,6 +122,7 @@ st.markdown(
     </div>
     <div class="nav-right">
         <span class="user-badge">👋 {name}<span class="role-tag">{role}</span></span>
+        <a href="/" class="signout">🚪 Sign Out</a>
     </div>
 </div>
 """,
