@@ -8,6 +8,15 @@ streamlit run app.py
 
 This opens the **main entry point** in your browser. You'll land on the **Sign In** page.
 
+### Default Login Credentials
+
+| Email | Password | Role |
+|---|---|---|
+| `admin@gmail.com` | `admin@123` | Admin |
+| `user@gmail.com` | `user@123` | Engineer |
+
+These users are created automatically in MongoDB on first run.
+
 ---
 
 ## Pages

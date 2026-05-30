@@ -18,20 +18,38 @@ from shared_utils import (
 
 init_session_state()
 
-# Create a container for the engine runner at the top of the UI
 step1_container = st.container()
+
+for _k in ["wagon_ver", "tanks_ver", "ct_ver"]:
+    if _k not in st.session_state:
+        st.session_state[_k] = 0
 
 # ── Step 2: Wagon Settings ────────────────────────────────────────────────────
 st.markdown(
     '<div class="step-banner"><h3>🚂 Step 2: Wagon Settings</h3></div>',
     unsafe_allow_html=True,
 )
+
+wagon_file = st.file_uploader(
+    "Upload Wagon CSV",
+    type=["csv"],
+    key="up_wagon",
+    label_visibility="collapsed",
+)
+if wagon_file:
+    if st.session_state.get("last_wagon_file") != wagon_file.name:
+        st.session_state.last_wagon_file = wagon_file.name
+        df = pd.read_csv(wagon_file)
+        clean_df = standardize_wagon_df(df)
+        st.session_state.wagon_df = clean_df
+        st.session_state.wagon_ver += 1
+
 edited_wagon_df = st.data_editor(
     st.session_state.wagon_df,
     num_rows="dynamic",
     use_container_width=True,
     height=200,
-    key="wagon_editor_stacked",
+    key=f"wagon_editor_v{st.session_state.wagon_ver}",
     column_config={
         "Plant_ID": st.column_config.NumberColumn(step=1),
         "Row_Number": st.column_config.NumberColumn(step=1),
@@ -42,40 +60,38 @@ edited_wagon_df = st.data_editor(
     },
 )
 
-ca1, ca2 = st.columns(2)
-with ca1:
-    wagon_file = st.file_uploader(
-        "Upload Wagon CSV",
-        type=["csv"],
-        key="up_wagon",
-        label_visibility="collapsed",
-    )
-    if wagon_file:
-        file_hash = hash(wagon_file.getvalue())
-        if st.session_state.get("last_wagon_hash") != file_hash:
-            st.session_state.last_wagon_hash = file_hash
-            df = pd.read_csv(wagon_file)
-            clean_df = standardize_wagon_df(df)
-            st.session_state.wagon_df = clean_df
-            clean_df.to_csv(datafiles_path / "wagon_config.csv", index=False)
-            st.rerun()
-with ca2:
-    if st.button("💾 SAVE WAGON CONFIG", use_container_width=True):
-        st.session_state.wagon_df = edited_wagon_df
-        edited_wagon_df.to_csv(datafiles_path / "wagon_config.csv", index=False)
-        st.success("Wagons Saved!")
+if st.button("💾 SAVE WAGON CONFIG", use_container_width=True):
+    st.session_state.wagon_df = edited_wagon_df
+    edited_wagon_df.to_csv(datafiles_path / "wagon_config.csv", index=False)
+    st.success("Wagons Saved!")
 
 # ── Step 3: Station Data ──────────────────────────────────────────────────────
 st.markdown(
     '<div class="step-banner"><h3>📍 Step 3: Station Data</h3></div>',
     unsafe_allow_html=True,
 )
+
+st.file_uploader(
+    "Upload Station CSV",
+    type=["csv"],
+    key="up_tanks",
+    label_visibility="collapsed",
+)
+tanks_file = st.session_state.get("up_tanks")
+if tanks_file:
+    if st.session_state.get("last_tanks_file") != tanks_file.name:
+        st.session_state.last_tanks_file = tanks_file.name
+        df = pd.read_csv(tanks_file)
+        clean_df = standardize_tanks_df(df)
+        st.session_state.tanks_df = clean_df
+        st.session_state.tanks_ver += 1
+
 edited_tanks_df = st.data_editor(
     st.session_state.tanks_df,
     num_rows="dynamic",
     use_container_width=True,
     height=250,
-    key="tanks_editor_stacked",
+    key=f"tanks_editor_v{st.session_state.tanks_ver}",
     column_config={
         "station_no": st.column_config.NumberColumn(step=1),
         "dip_time_sec": st.column_config.NumberColumn(label="Target Dip (s)", step=1),
@@ -85,40 +101,38 @@ edited_tanks_df = st.data_editor(
     },
 )
 
-cb1, cb2 = st.columns(2)
-with cb1:
-    tanks_file = st.file_uploader(
-        "Upload Station CSV",
-        type=["csv"],
-        key="up_tanks",
-        label_visibility="collapsed",
-    )
-    if tanks_file:
-        file_hash = hash(tanks_file.getvalue())
-        if st.session_state.get("last_tanks_hash") != file_hash:
-            st.session_state.last_tanks_hash = file_hash
-            df = pd.read_csv(tanks_file)
-            clean_df = standardize_tanks_df(df)
-            st.session_state.tanks_df = clean_df
-            clean_df.to_csv(datafiles_path / "tanks_csv.csv", index=False)
-            st.rerun()
-with cb2:
-    if st.button("💾 SAVE STATION DATA", use_container_width=True):
-        st.session_state.tanks_df = edited_tanks_df
-        edited_tanks_df.to_csv(datafiles_path / "tanks_csv.csv", index=False)
-        st.success("Stations Saved!")
+if st.button("💾 SAVE STATION DATA", use_container_width=True):
+    st.session_state.tanks_df = edited_tanks_df
+    edited_tanks_df.to_csv(datafiles_path / "tanks_csv.csv", index=False)
+    st.success("Stations Saved!")
 
 # ── Step 4: Crosstrolley Data ─────────────────────────────────────────────────
 st.markdown(
     '<div class="step-banner"><h3>🔀 Step 4: Crosstrolley Data</h3></div>',
     unsafe_allow_html=True,
 )
+
+st.file_uploader(
+    "Upload Crosstrolley CSV",
+    type=["csv"],
+    key="up_ct",
+    label_visibility="collapsed",
+)
+ct_file = st.session_state.get("up_ct")
+if ct_file:
+    if st.session_state.get("last_ct_file") != ct_file.name:
+        st.session_state.last_ct_file = ct_file.name
+        df = pd.read_csv(ct_file)
+        clean_df = standardize_ct_df(df)
+        st.session_state.crosstrolly_df = clean_df
+        st.session_state.ct_ver += 1
+
 edited_ct_df = st.data_editor(
     st.session_state.crosstrolly_df,
     num_rows="dynamic",
     use_container_width=True,
     height=200,
-    key="crosstrolly_editor_stacked",
+    key=f"crosstrolly_editor_v{st.session_state.ct_ver}",
     column_config={
         "ID": st.column_config.NumberColumn(step=1),
         "Plant_ID": st.column_config.NumberColumn(step=1),
@@ -129,28 +143,10 @@ edited_ct_df = st.data_editor(
     },
 )
 
-cc1, cc2 = st.columns(2)
-with cc1:
-    ct_file = st.file_uploader(
-        "Upload Crosstrolley CSV",
-        type=["csv"],
-        key="up_ct",
-        label_visibility="collapsed",
-    )
-    if ct_file:
-        file_hash = hash(ct_file.getvalue())
-        if st.session_state.get("last_ct_hash") != file_hash:
-            st.session_state.last_ct_hash = file_hash
-            df = pd.read_csv(ct_file)
-            clean_df = standardize_ct_df(df)
-            st.session_state.crosstrolly_df = clean_df
-            clean_df.to_csv(datafiles_path / "CrosstrollyMaster.csv", index=False)
-            st.rerun()
-with cc2:
-    if st.button("💾 SAVE CROSSTROLLEY DATA", use_container_width=True):
-        st.session_state.crosstrolly_df = edited_ct_df
-        edited_ct_df.to_csv(datafiles_path / "CrosstrollyMaster.csv", index=False)
-        st.success("Crosstrolleys Saved!")
+if st.button("💾 SAVE CROSSTROLLEY DATA", use_container_width=True):
+    st.session_state.crosstrolly_df = edited_ct_df
+    edited_ct_df.to_csv(datafiles_path / "CrosstrollyMaster.csv", index=False)
+    st.success("Crosstrolleys Saved!")
 
 # ── Step 5: Parallel Groups Expander ──────────────────────────────────────────
 st.write("")
@@ -241,7 +237,6 @@ with step1_container:
         else:
             with st.spinner("Analyzing physics..."):
                 try:
-                    # Update session state with the latest edited values
                     st.session_state.wagon_df = edited_wagon_df
                     st.session_state.tanks_df = edited_tanks_df
                     st.session_state.crosstrolly_df = edited_ct_df
