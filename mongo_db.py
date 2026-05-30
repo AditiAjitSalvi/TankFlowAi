@@ -356,6 +356,49 @@ def delete_user(email: str) -> dict:
         return {"ok": False, "error": str(e)}
 
 
+def seed_default_users() -> dict:
+    """
+    Create default admin + engineer users if they don't already exist.
+    Runs once at app startup.
+    """
+    defaults = [
+        {
+            "name": "Admin",
+            "email": "admin@gmail.com",
+            "number": "1234567890",
+            "role": "Admin",
+            "password": "admin@123",
+            "isActive": True,
+        },
+        {
+            "name": "User",
+            "email": "user@gmail.com",
+            "number": "1234567890",
+            "role": "Engineer",
+            "password": "user@123",
+            "isActive": True,
+        },
+    ]
+    try:
+        db = _get_db()
+        created = []
+        for u in defaults:
+            existing = db[COL_USER].find_one({"email": u["email"].lower()})
+            if not existing:
+                u["email"] = u["email"].lower()
+                u["saved_at"] = datetime.utcnow().isoformat()
+                u["updated_at"] = u["saved_at"]
+                db[COL_USER].insert_one(u)
+                created.append(u["email"])
+        if created:
+            return {"ok": True, "created": created}
+        return {"ok": True, "created": []}
+    except errors.ServerSelectionTimeoutError:
+        return {"ok": False, "error": "MongoDB not available"}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
 def authenticate_user(email: str, password: str) -> dict:
     """
     Authenticate a user against userMaster collection.
