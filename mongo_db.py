@@ -354,3 +354,41 @@ def delete_user(email: str) -> dict:
         return {"ok": False, "error": "⚠️ Cannot connect to MongoDB."}
     except Exception as e:
         return {"ok": False, "error": str(e)}
+
+
+def authenticate_user(email: str, password: str) -> dict:
+    """
+    Authenticate a user against userMaster collection.
+
+    Returns on success:
+        {"ok": True, "user": {"name": ..., "email": ..., "role": ..., ...}}
+    Returns on failure:
+        {"ok": False, "error": "..."}
+    """
+    if not email or not email.strip():
+        return {"ok": False, "error": "Email cannot be empty."}
+    if not password:
+        return {"ok": False, "error": "Password cannot be empty."}
+
+    email = email.strip().lower()
+    try:
+        db = _get_db()
+        user = db[COL_USER].find_one({"email": email}, {"_id": 0})
+        if not user:
+            return {"ok": False, "error": "No account found with that email."}
+        if not user.get("isActive", True):
+            return {
+                "ok": False,
+                "error": "Account is deactivated. Please contact an administrator.",
+            }
+        if user["password"] != password:
+            return {"ok": False, "error": "Incorrect password. Please try again."}
+        user.pop("password", None)
+        return {"ok": True, "user": user}
+    except errors.ServerSelectionTimeoutError:
+        return {
+            "ok": False,
+            "error": "⚠️ Cannot connect to MongoDB. Is it running on localhost:27017?",
+        }
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
