@@ -1,11 +1,12 @@
 import streamlit as st
 import sys
+from datetime import datetime
 from pathlib import Path
 
 root = Path(__file__).parent.parent
 sys.path.append(str(root))
 
-from shared_utils import inject_custom_styling
+from shared_utils import inject_custom_styling, check_session_timeout
 
 inject_custom_styling()
 
@@ -19,6 +20,7 @@ if "form_error" not in st.session_state:
     st.session_state.form_error = ""
 
 if st.session_state.authenticated and st.session_state.user:
+    check_session_timeout()
     u = st.session_state.user
     initials = "".join(w[0].upper() for w in u.get("name", "U").split()[:2])
     role = u.get("role", "")
@@ -106,6 +108,8 @@ if st.session_state.authenticated and st.session_state.user:
                 st.session_state.authenticated = False
                 st.session_state.user = None
                 st.session_state.form_error = ""
+                st.session_state.pop("login_time", None)
+                st.session_state.pop("last_activity", None)
                 st.rerun()
     else:
         c1, c2 = st.columns(2)
@@ -117,6 +121,8 @@ if st.session_state.authenticated and st.session_state.user:
                 st.session_state.authenticated = False
                 st.session_state.user = None
                 st.session_state.form_error = ""
+                st.session_state.pop("login_time", None)
+                st.session_state.pop("last_activity", None)
                 st.rerun()
     st.stop()
 
@@ -254,6 +260,8 @@ if submit:
             st.session_state.authenticated = True
             st.session_state.user = result["user"]
             st.session_state.form_error = ""
+            st.session_state.login_time = datetime.now()
+            st.session_state.last_activity = datetime.now()
             st.rerun()
         else:
             st.session_state.form_error = result["error"]

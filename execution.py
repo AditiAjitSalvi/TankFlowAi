@@ -44,6 +44,7 @@ else:
     rename_map = {
         "Wagon": "Wagon Number",
         "Command": "Instruction",
+        "Value": "Station No",
         "Step No": "Instruction Sr No",
         "LoadID": "LOAD_NO",
         "FlightBar": "FlightBar",

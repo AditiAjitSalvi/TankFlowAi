@@ -459,6 +459,172 @@ else:
 
         st.divider()
         st.markdown(
+            '<div class="step-banner"><h3>⚙️ Wagon Efficiency & Utilization</h3></div>',
+            unsafe_allow_html=True,
+        )
+
+        if not df.empty and "Wagon" in df.columns:
+            raw_results = st.session_state.results.copy()
+            raw_results["AccumulatedTime"] = pd.to_numeric(
+                raw_results["AccumulatedTime"], errors="coerce"
+            )
+            raw_results["TravelTime"] = pd.to_numeric(
+                raw_results["TravelTime"], errors="coerce"
+            )
+            total_horizon = raw_results["AccumulatedTime"].max()
+
+            if total_horizon and total_horizon > 0:
+                util_col1, util_col2 = st.columns([2, 1])
+                util_data = []
+                for wagon in sorted(raw_results["Wagon"].unique()):
+                    wagon_df = raw_results[raw_results["Wagon"] == wagon]
+                    busy_time = wagon_df[
+                        ~wagon_df["Command"].str.upper().str.contains("WAIT", na=False)
+                    ]["TravelTime"].sum()
+                    util_percent = min(100.0, (busy_time / total_horizon) * 100)
+                    util_data.append(
+                        {
+                            "Wagon": f"Wagon {wagon}",
+                            "Utilization %": round(util_percent, 1),
+                            "Working Time (s)": round(busy_time, 1),
+                        }
+                    )
+
+                if util_data:
+                    util_df = pd.DataFrame(util_data)
+                    with util_col1:
+                        fig_util = px.bar(
+                            util_df,
+                            x="Wagon",
+                            y="Utilization %",
+                            text_auto=".1f",
+                            color="Wagon",
+                            title=f"Wagon Utilization (Total Horizon: {total_horizon:.1f}s)",
+                            range_y=[0, 105],
+                        )
+                        fig_util.update_layout(
+                            plot_bgcolor="#1e293b",
+                            paper_bgcolor="#0f172a",
+                            font=dict(family="Inter, sans-serif", color="#f1f5f9"),
+                            title_font=dict(size=14, color="#ffffff"),
+                            xaxis=dict(gridcolor="rgba(255,255,255,0.06)"),
+                            yaxis=dict(gridcolor="rgba(255,255,255,0.06)"),
+                            showlegend=False,
+                        )
+                        fig_util.update_traces(
+                            marker_line_color="#60a5fa",
+                            marker_line_width=1.5,
+                            opacity=0.9,
+                        )
+                        st.plotly_chart(fig_util, use_container_width=True)
+                    with util_col2:
+                        st.dataframe(util_df, use_container_width=True, hide_index=True)
+                else:
+                    st.warning(
+                        "No utilization data could be calculated from the sequence."
+                    )
+            else:
+                st.info("Waiting for simulation results to calculate utilization...")
+        else:
+            st.info("Wagon data not available in the current sequence.")
+
+        st.divider()
+        st.markdown(
+            '<div class="step-banner"><h3>📈 Wagon Execution Path (Stacked View)</h3></div>',
+            unsafe_allow_html=True,
+        )
+
+        if not df.empty and "Wagon" in df.columns:
+            plot_df = df.copy()
+            plot_df["Value_Numeric"] = pd.to_numeric(plot_df["Value"], errors="coerce")
+            plot_df = plot_df.dropna(subset=["Value_Numeric"]).copy()
+
+            def get_action_label(row):
+                t = f"{float(row['AccumulatedTime']):.1f}"
+                cmd = str(row["Command"]).upper()
+                if "GET" in cmd or "LOAD" in cmd:
+                    return f"{t}<br>↑"
+                elif "PUT" in cmd or "UNLOAD" in cmd:
+                    return f"{t}<br>↓"
+                elif "RETURN" in cmd:
+                    return "🏠"
+                return ""
+
+            plot_df["ActionLabel"] = plot_df.apply(get_action_label, axis=1)
+            unique_wagons = sorted(plot_df["Wagon"].unique(), reverse=True)
+            chart_height = 200 + (len(unique_wagons) * 160)
+
+            fig_wag_path = px.line(
+                plot_df,
+                x="AccumulatedTime",
+                y="Value_Numeric",
+                color="Wagon",
+                facet_row="Wagon",
+                markers=True,
+                line_shape="hv",
+                text="ActionLabel",
+                labels={"Value_Numeric": "Station", "AccumulatedTime": "Time (s)"},
+                title="Wagon Action Timeline (Individual Wagon Lanes)",
+                category_orders={"Wagon": unique_wagons},
+                height=chart_height,
+            )
+
+            fig_wag_path.update_traces(
+                textposition="top center",
+                textfont_size=11,
+                textfont_color="#cccccc",
+                marker=dict(size=9, line=dict(width=1, color="#1e3c72")),
+            )
+
+            fig_wag_path.update_yaxes(
+                matches=None,
+                showgrid=True,
+                tickmode="linear",
+                dtick=5,
+                zeroline=False,
+                gridcolor="rgba(255,255,255,0.06)",
+                tickfont=dict(color="#94a3b8"),
+            )
+
+            fig_wag_path.update_xaxes(
+                showgrid=True,
+                gridcolor="rgba(255,255,255,0.06)",
+                tickfont=dict(color="#94a3b8"),
+                rangeslider=dict(visible=False),
+            )
+
+            fig_wag_path.for_each_annotation(
+                lambda a: a.update(
+                    text=f"<b>{a.text.split('=')[-1]}</b>",
+                    font=dict(size=14, color="#ffffff"),
+                )
+            )
+
+            fig_wag_path.update_layout(
+                plot_bgcolor="#1e293b",
+                paper_bgcolor="#0f172a",
+                font=dict(family="Inter, sans-serif", color="#f1f5f9"),
+                title_font=dict(size=14, color="#ffffff"),
+                hovermode="x unified",
+                showlegend=True,
+                legend=dict(
+                    orientation="h",
+                    yanchor="bottom",
+                    y=1.02,
+                    xanchor="right",
+                    x=1,
+                    bgcolor="rgba(0,0,0,0)",
+                    font=dict(color="#f1f5f9"),
+                ),
+                margin=dict(l=60, r=40, t=60, b=60),
+            )
+
+            st.plotly_chart(fig_wag_path, use_container_width=True)
+        else:
+            st.info("Wagon execution path data not available in the current sequence.")
+
+        st.divider()
+        st.markdown(
             '<div class="step-banner"><h3>📦 Export Final Report</h3></div>',
             unsafe_allow_html=True,
         )

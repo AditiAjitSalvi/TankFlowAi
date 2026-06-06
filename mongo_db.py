@@ -19,6 +19,7 @@ Setup (one-time):
        collections automatically on first use.
 """
 
+import uuid
 from pymongo import MongoClient, errors, ASCENDING
 from datetime import datetime
 import pandas as pd
@@ -77,6 +78,7 @@ def save_all(
     crosstrolly_df: pd.DataFrame,
     sequence_df: pd.DataFrame = None,
     dip_df: pd.DataFrame = None,
+    created_by: str = None,
 ) -> dict:
     """
     Save (or overwrite) all tables for a given config_name into TankFlowAi.
@@ -92,36 +94,47 @@ def save_all(
         return {"ok": False, "error": "Configuration name cannot be empty."}
 
     name = config_name.strip()
+    uid = str(uuid.uuid4())
     ts = datetime.utcnow().isoformat()
 
     saves = {
         COL_STATION: {
+            "uuid": uid,
             "config_name": name,
             "saved_at": ts,
+            "created_by": created_by,
             "isDeleted": False,
             "data": _df_to_records(tanks_df),
         },
         COL_WAGON: {
+            "uuid": uid,
             "config_name": name,
             "saved_at": ts,
+            "created_by": created_by,
             "isDeleted": False,
             "data": _df_to_records(wagon_df),
         },
         COL_CROSS: {
+            "uuid": uid,
             "config_name": name,
             "saved_at": ts,
+            "created_by": created_by,
             "isDeleted": False,
             "data": _df_to_records(crosstrolly_df),
         },
         COL_SEQUENCE: {
+            "uuid": uid,
             "config_name": name,
             "saved_at": ts,
+            "created_by": created_by,
             "isDeleted": False,
             "data": _df_to_records(sequence_df),
         },
         COL_DIP: {
+            "uuid": uid,
             "config_name": name,
             "saved_at": ts,
+            "created_by": created_by,
             "isDeleted": False,
             "data": _df_to_records(dip_df),
         },

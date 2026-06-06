@@ -17,7 +17,9 @@
 5. [MongoDB Database Structure](#5-mongodb-database-structure)
 6. [Role-Based Access Control (RBAC)](#6-role-based-access-control-rbac)
 7. [Data Flow Diagram](#7-data-flow-diagram)
-8. [Glossary](#8-glossary)
+8. [Detailed System Flow](#8-detailed-system-flow)
+9. [System Use Case Diagram](#9-system-use-case-diagram)
+10. [Glossary](#10-glossary)
 
 ---
 
@@ -476,46 +478,6 @@ Stores the complete generated PLC instruction sequence.
 | `WaitTime` | Float | Hold duration for this step (seconds) |
 | `CollisionFlag` | String | `NORMAL`, `PROXIMITY`, or `COLLISION` |
 
-### 5.6 Collection: `dipTimeMaster`
-
-Stores computed dip time analytics per load per station.
-
-```json
-{
-  "data": [
-    {
-      "Station No":   9,
-      "Station Name": "ZINC PHOSPHATING",
-      "LoadID":       3,
-      "FlightBar":    "2",
-      "DipIn Time":   1450.0,
-      "DipOut Time":  2200.0,
-      "Actual Dip":   750.0,
-      "Target Dip":   750.0,
-      "Min Dip (s)":  700.0,
-      "Max Dip (s)":  900.0,
-      "Variance":     "+0.0s",
-      "Status":       "✅ PASS"
-    }
-  ]
-}
-```
-
-| Field | Type | Description |
-|---|---|---|
-| `Station No` | Integer | Station number |
-| `Station Name` | String | Process name |
-| `LoadID` | Integer | Load identifier |
-| `FlightBar` | String | Carrier number |
-| `DipIn Time` | Float | Time load entered tank (seconds from simulation start) |
-| `DipOut Time` | Float | Time load exited tank (seconds from simulation start) |
-| `Actual Dip` | Float | `DipOut − DipIn` (seconds) |
-| `Target Dip` | Float | Configured target (seconds) |
-| `Min Dip (s)` | Float | Lower tolerance bound (seconds) |
-| `Max Dip (s)` | Float | Upper tolerance bound (seconds) |
-| `Variance` | String | `Actual − Target` formatted as `+/-Xs` |
-| `Status` | String | `✅ PASS`, `❌ FAIL`, or `⬜ N/A` |
-
 ### 5.7 Entity Relationship Diagram
 
 ```
@@ -611,11 +573,11 @@ Login → Saved Configs (review/manage plant configurations) → User Management
 
 ---
 
-### 6.3 RBAC Design — Proposed `usersMaster` Collection
+### 6.3 RBAC Design — Implemented `userMaster` Collection
 
-To support role management, a sixth MongoDB collection is proposed:
+To support role management, a sixth MongoDB collection is implemented:
 
-**Collection:** `usersMaster`
+**Collection:** `userMaster`
 
 ```json
 {
@@ -708,7 +670,160 @@ if current_page not in allowed_pages:
 
 ---
 
-## 8. Glossary
+## 8. Detailed System Flow
+
+The TankFlowAi platform facilitates a structured, end-to-end workflow designed to take raw plant specifications, simulate hoist movements under physical constraints, and output ready-to-use control sequences. The execution flow is divided into six logical phases:
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                       1. startup & database seeding                         │
+│  - App checks MongoDB connection                                            │
+│  - Automatically creates default Admin and Engineer accounts if empty       │
+└──────────────────────────────────────┬──────────────────────────────────────┘
+                                       │
+                                       ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                          2. role-based login gate                           │
+│  - User enters credentials on the Sign In page                              │
+│  - Authentication is handled securely against userMaster collection         │
+│  - Admins can access Workspace & Admin Panel; Users access Workspace only   │
+└──────────────────────────────────────┬──────────────────────────────────────┘
+                                       │
+                                       ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                       3. plant configuration inputs                         │
+│  - Operator defines station distances, dip requirements, and hoist speed   │
+│  - Can input manually through Streamlit tables or upload configuration CSVs │
+│  - Data is processed and standardized in pandas DataFrames                  │
+└──────────────────────────────────────┬──────────────────────────────────────┘
+                                       │
+                                       ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         4. physics simulation run                           │
+│  - Triggered by clicking "Run Physics Calculation"                          │
+│  - Core VAdvanced16 engine runs discrete-event scheduling simulation        │
+│  - Greedy scheduler optimizes loaded moves, empty returns & holds           │
+│  - Saves output configuration and sequence directly to MongoDB              │
+└──────────────────────────────────────┬──────────────────────────────────────┘
+                                       │
+                                       ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         5. sequence execution view                          │
+│  - Step-by-step instruction log is generated (GET FROM / PUT ON / WAIT)     │
+│  - Proximity and collision check flags are displayed                        │
+│  - Sequence can be immediately downloaded as a PLC-ready CSV file           │
+└──────────────────────────────────────┬──────────────────────────────────────┘
+                                       │
+                                       ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         6. analytics & kpi reports                          │
+│  - Calculates actual immersion times and flags tolerance failures           │
+│  - Pinpoints bottleneck stations causing hoist delay                        │
+│  - Plots visual interactive Gantt (Way-Time) diagram                        │
+│  - Generates downloadable multi-sheet Excel production report               │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 8.1 Detailed Step-by-Step Flow Explanation
+
+1. **Seeding and Startup:**
+   When the Streamlit application starts (`app.py`), the system initiates a connection check to the local MongoDB database. If the database collections do not exist, `seed_default_users()` is executed to seed the system with default credentials (`admin@gmail.com` / `admin@123` with Admin role, and `user@gmail.com` / `user@123` with Engineer role).
+2. **User Authentication:**
+   The client enters their email and password on the `01_Sign_In.py` page. The credentials are authenticated against the `userMaster` collection. Upon successful validation, the session state is updated with user profile details, and the user is redirected based on role privileges.
+3. **Workspace Data Entry & Validation:**
+   In the **Configuration** tab of `02_Workspace.py`, the user inputs station lists, hoists, and crosstrolley properties. Standard user profiles (Operator, Engineer, Viewer) and Admins have full editing capabilities here. Users can upload CSVs directly to populate the active layout. The system uses validation functions in `shared_utils.py` to ensure parameters contain correct datatypes and no negative coordinates.
+4. **Sequence Generation Engine (VAdvanced16):**
+   When the calculation is initiated:
+   - The scheduler divides alternative tanks sharing a single `Process_NO` and calculates the optimized ready-to-move times.
+   - It iterates through clock ticks. In each tick, the engine scores all potential moves (loaded carriage travels and empty carriage returns), penalizing moves that cause deadline violations or wagon collisions.
+   - It builds a sequential list of actions containing the hoists, command (`GET FROM`, `PUT ON`, `WAIT FOR SEC`), accumulated timestamp, and safety flag.
+   - The system automatically saves these details to the database collections (`stationMaster`, `wagonMaster`, `CrosstrollyMaster`, `SequnceMaster`, `dipTimeMaster`) keyed by a unique `config_name`.
+5. **Instruction Verification and PLC Download:**
+   The **Execution** tab displays the generated sequence list. Operators inspect individual actions, verify the timeline, and download the table as a CSV file to import directly into a PLC controller.
+6. **KPI Extraction and Analytics:**
+   The **Analysis** tab post-processes the scheduler output, comparing actual tank immersion times with the min/max dip limits defined in the station settings. Metrics like throughput, cycle time, and bottleneck lists are calculated and displayed. A Way-Time Gantt chart is drawn to visually track hoist paths over time. The entire dataset is wrapped and made downloadable as an Excel workbook.
+
+---
+
+## 9. System Use Case Diagram
+
+The use case diagram below details the operational interactions between system actors (**Admin** and **Standard User/Operator/Engineer**) and the core functionalities of the TankFlowAi scheduler.
+
+```mermaid
+graph TD
+    %% Actors
+    Admin((System Admin))
+    User((Workspace User<br/>Operator/Engineer))
+
+    %% Subgraphs for System Boundaries
+    subgraph Authentication_Module [Authentication Module]
+        UC_Login(Sign In to Account)
+    end
+
+    subgraph Workspace_Module [Workspace Module]
+        UC_Config[Edit Wagon & Tank Parameters]
+        UC_Upload[Upload Configuration CSVs]
+        UC_Engine[Run VAdvanced16 Physics Engine]
+        UC_Save[Save Layout Configuration]
+        UC_ViewSeq[View Generated PLC Steps]
+        UC_ExportCSV[Export Sequence to CSV]
+        UC_ViewKPIs[View Dip-Time KPIs & Gantt Chart]
+        UC_ExportExcel[Download Excel Report]
+    end
+
+    subgraph Admin_Panel_Module [Admin Panel Module]
+        UC_LoadConfig[Load Saved Plant Configs]
+        UC_DeleteConfig[Delete Plant Configs]
+        UC_ManageUsers[Create / Edit / Deactivate Users]
+    end
+
+    %% Actor Connections
+    Admin --> UC_Login
+    User --> UC_Login
+
+    %% User Connections
+    User --> UC_Config
+    User --> UC_Upload
+    User --> UC_Engine
+    User --> UC_Save
+    User --> UC_ViewSeq
+    User --> UC_ExportCSV
+    User --> UC_ViewKPIs
+    User --> UC_ExportExcel
+
+    %% Admin Connections (Includes all user operations + Admin-specific tasks)
+    Admin --> UC_Config
+    Admin --> UC_Upload
+    Admin --> UC_Engine
+    Admin --> UC_Save
+    Admin --> UC_ViewSeq
+    Admin --> UC_ExportCSV
+    Admin --> UC_ViewKPIs
+    Admin --> UC_ExportExcel
+    Admin --> UC_LoadConfig
+    Admin --> UC_DeleteConfig
+    Admin --> UC_ManageUsers
+
+    %% Styling
+    classDef actor fill:#1e3a8a,stroke:#3b82f6,stroke-width:2px,color:#fff;
+    classDef uc fill:#1e293b,stroke:#475569,stroke-width:1px,color:#f1f5f9;
+    classDef auth fill:#172554,stroke:#1e3a8a,stroke-width:2px,color:#fff;
+    
+    class Admin,User actor;
+    class UC_Config,UC_Upload,UC_Engine,UC_Save,UC_ViewSeq,UC_ExportCSV,UC_ViewKPIs,UC_ExportExcel,UC_LoadConfig,UC_DeleteConfig,UC_ManageUsers uc;
+    class UC_Login auth;
+```
+
+### 9.1 Actor and Action Breakdown
+
+| Actor | Description | System Access & Operations |
+|---|---|---|
+| **Workspace User** (Operator / Engineer / Viewer) | Standard operational staff responsible for day-to-day scheduling. | - Authenticates via Sign In.<br/>- Edits and uploads line configuration settings.<br/>- Triggers physics engine sequence calculation.<br/>- Saves active configurations under a name key.<br/>- Reviews instructions list & safety logs.<br/>- Downloads PLC-compatible CSV sequences.<br/>- Reviews KPIs, bottleneck tables, and way-time diagrams.<br/>- Downloads Excel status reports. |
+| **System Admin** (Plant Manager / IT Specialist) | Advanced administrator overseeing user records and master layouts. | - Inherits **all** Workspace User privileges.<br/>- Loads previously saved configurations into the active session workspace.<br/>- Permanently deletes configuration records from the database.<br/>- Performs CRUD actions on user accounts (Create, Edit, Deactivate). |
+
+---
+
+## 10. Glossary
 
 | Term | Definition |
 |---|---|

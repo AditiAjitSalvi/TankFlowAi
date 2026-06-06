@@ -6,13 +6,21 @@ from pathlib import Path
 root = Path(__file__).parent.parent
 sys.path.append(str(root))
 
-from shared_utils import inject_custom_styling, render_footer, MONGO_AVAILABLE, mongo_db
+from shared_utils import (
+    inject_custom_styling,
+    render_footer,
+    MONGO_AVAILABLE,
+    mongo_db,
+    check_session_timeout,
+)
 import pandas as pd
 
 inject_custom_styling()
 
 if not st.session_state.get("authenticated") or not st.session_state.get("user"):
     st.switch_page("pages/01_Sign_In.py")
+
+check_session_timeout()
 
 user = st.session_state.user
 role = user.get("role", "")

@@ -4,7 +4,7 @@ import os
 import sys
 import io
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta
 import plotly.express as px
 import plotly.graph_objects as go
 from openpyxl.utils import get_column_letter
@@ -250,6 +250,44 @@ def standardize_ct_df(df: pd.DataFrame) -> pd.DataFrame:
                 df_clean[rcol] = 0.0
 
     return df_clean[required_cols]
+
+
+SESSION_DURATION = 900
+
+
+def check_session_timeout():
+    if not st.session_state.get("authenticated") or not st.session_state.get("user"):
+        return
+    now = datetime.now()
+    last_activity = st.session_state.get("last_activity")
+    if last_activity is None:
+        st.session_state.last_activity = now
+        return
+    if isinstance(last_activity, str):
+        last_activity = datetime.fromisoformat(last_activity)
+    elapsed = (now - last_activity).total_seconds()
+    if elapsed > SESSION_DURATION:
+        for key in list(st.session_state.keys()):
+            del st.session_state[key]
+        st.session_state.authenticated = False
+        st.session_state.user = None
+        st.session_state.form_error = "Session expired. Please sign in again."
+        st.switch_page("pages/01_Sign_In.py")
+        st.stop()
+    st.session_state.last_activity = now
+
+
+def get_session_remaining():
+    last_activity = st.session_state.get("last_activity")
+    if last_activity is None:
+        return "N/A"
+    if isinstance(last_activity, str):
+        last_activity = datetime.fromisoformat(last_activity)
+    elapsed = (datetime.now() - last_activity).total_seconds()
+    remaining = max(0, SESSION_DURATION - elapsed)
+    mins = int(remaining // 60)
+    secs = int(remaining % 60)
+    return f"{mins:02d}:{secs:02d}"
 
 
 def init_session_state():

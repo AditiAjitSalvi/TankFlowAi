@@ -5,12 +5,19 @@ from pathlib import Path
 root = Path(__file__).parent.parent
 sys.path.append(str(root))
 
-from shared_utils import init_session_state, inject_custom_styling, render_footer
+from shared_utils import (
+    init_session_state,
+    inject_custom_styling,
+    render_footer,
+    check_session_timeout,
+)
 
 inject_custom_styling()
 
 if not st.session_state.get("authenticated") or not st.session_state.get("user"):
     st.switch_page("pages/01_Sign_In.py")
+
+check_session_timeout()
 
 init_session_state()
 

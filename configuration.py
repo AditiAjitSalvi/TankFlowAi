@@ -235,6 +235,16 @@ with step1_container:
         if not st.session_state["config_name"]:
             st.error("⚠️ Please enter a Configuration Name before generating.")
         else:
+            if MONGO_AVAILABLE:
+                existing = mongo_db.list_configs()
+                if existing["ok"]:
+                    config_names = [c["config_name"] for c in existing["configs"]]
+                    if st.session_state["config_name"] in config_names:
+                        st.error(
+                            f"⚠️ Configuration name **'{st.session_state['config_name']}'** already exists. "
+                            "Please enter a different name."
+                        )
+                        st.stop()
             with st.spinner("Analyzing physics..."):
                 try:
                     st.session_state.wagon_df = edited_wagon_df
@@ -358,6 +368,11 @@ with step1_container:
                         except Exception:
                             dip_df_save = pd.DataFrame()
 
+                        current_user = (
+                            st.session_state.user.get("email")
+                            if st.session_state.get("user")
+                            else None
+                        )
                         if MONGO_AVAILABLE:
                             with st.spinner("💾 Saving to MongoDB (TankFlowAi)..."):
                                 db_result = mongo_db.save_all(
@@ -367,6 +382,7 @@ with step1_container:
                                     crosstrolly_df=edited_ct_df,
                                     sequence_df=seq_df,
                                     dip_df=dip_df_save,
+                                    created_by=current_user,
                                 )
                             if db_result["ok"]:
                                 st.success(
