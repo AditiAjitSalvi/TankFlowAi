@@ -25,6 +25,12 @@ user = st.session_state.user
 role = user.get("role", "")
 name = user.get("name", user.get("email", "User"))
 
+admin_link_html = ""
+if role == "Admin":
+    admin_link_html = (
+        '<a href="/Admin_Panel" class="nav-btn admin-link">🔧 Admin Panel</a>'
+    )
+
 st.markdown(
     f"""
 <style>
@@ -101,6 +107,13 @@ st.markdown(
         background: rgba(239, 68, 68, 0.15) !important;
         color: #fca5a5 !important;
     }}
+    div.navbar a.nav-btn.admin-link {{
+        color: #93c5fd !important;
+    }}
+    div.navbar a.nav-btn.admin-link:hover {{
+        background: rgba(59, 130, 246, 0.15) !important;
+        color: #93c5fd !important;
+    }}
     div.navbar span.nav-btn {{
         cursor: default !important;
     }}
@@ -169,6 +182,7 @@ st.markdown(
             👋 {name}
             <span class="role-tag">{role}</span>
         </span>
+        {admin_link_html}
         <a href="/" class="nav-btn signout">🚪 Sign Out</a>
     </div>
 </div>
