@@ -1041,12 +1041,11 @@ def render_dip_analysis():
                 st.divider()
 
                 st.subheader("⚙️ Wagon Efficiency & Utilization")
-                u_col1, u_col2 = st.columns([2, 1])
 
-                util_data = []
                 total_horizon = df["AccumulatedTime"].max()
-                if total_horizon > 0:
-                    for wagon in df["Wagon"].unique():
+                if total_horizon and total_horizon > 0:
+                    util_data = []
+                    for wagon in sorted(df["Wagon"].unique()):
                         wagon_df = df[df["Wagon"] == wagon]
                         busy_time = wagon_df[
                             ~wagon_df["Command"].str.contains("WAIT", na=False)
@@ -1060,22 +1059,32 @@ def render_dip_analysis():
                             }
                         )
 
-                util_df = pd.DataFrame(util_data)
-
-                with u_col1:
-                    fig_util = px.bar(
-                        util_df,
-                        x="Wagon",
-                        y="Utilization %",
-                        text_auto=".1f",
-                        color="Wagon",
-                        title="Wagon Utilization (%)",
-                        range_y=[0, 105],
+                    if util_data:
+                        util_df = pd.DataFrame(util_data)
+                        u_col1, u_col2 = st.columns([2, 1])
+                        with u_col1:
+                            fig_util = px.bar(
+                                util_df,
+                                x="Wagon",
+                                y="Utilization %",
+                                text_auto=".1f",
+                                color="Wagon",
+                                title=f"Wagon Utilization (Total Horizon: {total_horizon:.1f}s)",
+                                range_y=[0, 105],
+                            )
+                            st.plotly_chart(fig_util, use_container_width=True)
+                        with u_col2:
+                            st.dataframe(
+                                util_df, use_container_width=True, hide_index=True
+                            )
+                    else:
+                        st.warning(
+                            "No utilization data could be calculated from the sequence."
+                        )
+                else:
+                    st.info(
+                        "Waiting for simulation results to calculate utilization..."
                     )
-                    st.plotly_chart(fig_util, use_container_width=True)
-
-                with u_col2:
-                    st.dataframe(util_df, use_container_width=True, hide_index=True)
 
                 st.divider()
 

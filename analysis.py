@@ -34,9 +34,8 @@ else:
     bottleneck_val = st.session_state.max_cycle_time
     actual_cycle_time = 0.0
 
-    st.markdown(
+    st.html(
         '<div class="step-banner"><h3>📊 Actual Dip Time Analytics</h3></div>',
-        unsafe_allow_html=True,
     )
     try:
         tanks_list = st.session_state.tanks_df.to_dict("records")
@@ -131,9 +130,8 @@ else:
 
                 st.divider()
 
-                st.markdown(
+                st.html(
                     '<div class="step-banner"><h3>📐 Dip Time Uniformity Analysis</h3></div>',
-                    unsafe_allow_html=True,
                 )
                 if not dip_df.empty:
                     uniform_df = (
@@ -189,9 +187,8 @@ else:
 
                 st.divider()
 
-                st.markdown(
+                st.html(
                     '<div class="step-banner"><h3>📋 Chronological Dip Log</h3></div>',
-                    unsafe_allow_html=True,
                 )
                 display_cols = [
                     "FlightBar",
@@ -246,9 +243,8 @@ else:
                     )
                     st.metric("FAIL Status count", fail_count)
 
-                st.markdown(
+                st.html(
                     '<div class="step-banner"><h3>🚂 FlightBar Cycle Summary</h3></div>',
-                    unsafe_allow_html=True,
                 )
 
                 if lead_times:
@@ -274,9 +270,8 @@ else:
                     )
 
                     st.divider()
-                    st.markdown(
+                    st.html(
                         '<div class="step-banner"><h3>💡 Bottleneck Insights & Recommendations</h3></div>',
-                        unsafe_allow_html=True,
                     )
 
                     summary_df = dip_df.copy()
@@ -335,9 +330,8 @@ else:
     st.divider()
 
     try:
-        st.markdown(
+        st.html(
             '<div class="step-banner"><h3>📈 Cycle Time per Load Pair</h3></div>',
-            unsafe_allow_html=True,
         )
         if len(cycle_times) > 0:
             pair_labels = [f"L{i}→L{i + 1}" for i in range(1, len(cycle_times) + 1)]
@@ -379,9 +373,8 @@ else:
             )
             st.plotly_chart(fig_ct, use_container_width=True)
 
-        st.markdown(
+        st.html(
             '<div class="step-banner"><h3>🗺️ Way-Time Diagram (Load x Station)</h3></div>',
-            unsafe_allow_html=True,
         )
 
         if not dip_df.empty:
@@ -458,9 +451,8 @@ else:
             st.plotly_chart(fig_way_load, use_container_width=True)
 
         st.divider()
-        st.markdown(
+        st.html(
             '<div class="step-banner"><h3>⚙️ Wagon Efficiency & Utilization</h3></div>',
-            unsafe_allow_html=True,
         )
 
         if not df.empty and "Wagon" in df.columns:
@@ -529,9 +521,8 @@ else:
             st.info("Wagon data not available in the current sequence.")
 
         st.divider()
-        st.markdown(
+        st.html(
             '<div class="step-banner"><h3>📈 Wagon Execution Path (Stacked View)</h3></div>',
-            unsafe_allow_html=True,
         )
 
         if not df.empty and "Wagon" in df.columns:
@@ -624,9 +615,8 @@ else:
             st.info("Wagon execution path data not available in the current sequence.")
 
         st.divider()
-        st.markdown(
+        st.html(
             '<div class="step-banner"><h3>📦 Export Final Report</h3></div>',
-            unsafe_allow_html=True,
         )
 
         export_dfs = {

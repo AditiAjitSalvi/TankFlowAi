@@ -39,7 +39,7 @@ if role != "Admin":
         st.switch_page("pages/02_Workspace.py")
     st.stop()
 
-st.markdown(
+st.html(
     f"""
 <style>
     div.navbar {{
@@ -130,11 +130,10 @@ st.markdown(
     </div>
     <div class="nav-right">
         <span class="user-badge">👋 {name}<span class="role-tag">{role}</span></span>
-        <a href="/" class="signout">🚪 Sign Out</a>
+        <a href="/?signout=1" class="signout">🚪 Sign Out</a>
     </div>
 </div>
-""",
-    unsafe_allow_html=True,
+"""
 )
 
 c1, c2 = st.columns([4, 1])

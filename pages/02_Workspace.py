@@ -31,7 +31,7 @@ if role == "Admin":
         '<a href="/Admin_Panel" class="nav-btn admin-link">🔧 Admin Panel</a>'
     )
 
-st.markdown(
+st.html(
     f"""
 <style>
     /* Fixed Glassmorphism Navbar */
@@ -183,11 +183,10 @@ st.markdown(
             <span class="role-tag">{role}</span>
         </span>
         {admin_link_html}
-        <a href="/" class="nav-btn signout">🚪 Sign Out</a>
+        <a href="/?signout=1" class="nav-btn signout">🚪 Sign Out</a>
     </div>
 </div>
-""",
-    unsafe_allow_html=True,
+"""
 )
 
 # ─── Tabs ────────────────────────────────────────────────────────────────────

@@ -7,6 +7,11 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
+if st.query_params.get("signout") == "1":
+    for key in ["authenticated", "user", "form_error", "login_time", "last_activity"]:
+        st.session_state.pop(key, None)
+    st.query_params.clear()
+
 if "users_seeded" not in st.session_state:
     try:
         from mongo_db import seed_default_users
